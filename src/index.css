@@ -40,10 +40,121 @@ body {
   display: flex;
 }
 
-.mapa {
+.area-mapa {
+  position: relative;
   flex: 1;
   min-width: 0;
   min-height: 0;
+}
+
+.mapa {
+  width: 100%;
+  height: 100%;
+}
+
+/* A etiqueta segue o mouse e não pode atrapalhar o clique */
+.maplibregl-popup {
+  pointer-events: none;
+}
+
+.maplibregl-popup-content {
+  padding: 6px 10px;
+}
+
+.ficha {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  width: 300px;
+  max-height: calc(100% - 72px);
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  background: #ffffff;
+  border: 1px solid #dfe4e1;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.ficha header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.ficha h2,
+.ficha h3 {
+  margin: 0;
+  font-weight: 600;
+}
+
+.ficha h2 {
+  font-size: 18px;
+}
+
+.ficha h3 {
+  margin-top: 16px;
+  font-size: 14px;
+  color: var(--cor-destaque);
+}
+
+.ficha dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 16px;
+  margin: 10px 0 0;
+}
+
+.ficha dt {
+  color: #5b6863;
+}
+
+.ficha dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ficha ul {
+  flex: 1;
+  min-height: 0;
+  margin: 12px 0 0;
+  padding: 8px 0 0;
+  overflow-y: auto;
+  list-style: none;
+  border-top: 1px solid #dfe4e1;
+}
+
+.ficha button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.ficha header button {
+  width: 28px;
+  height: 28px;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.ficha li button {
+  width: 100%;
+  padding: 6px 8px;
+  text-align: left;
+  border-radius: 4px;
+}
+
+.ficha button:hover {
+  background: #eef2f0;
+}
+
+.ficha li button[aria-current='true'] {
+  font-weight: 600;
+  background: #eef2f0;
 }
 
 .painel {
@@ -104,5 +215,14 @@ body {
     max-height: 40%;
     border-right: 0;
     border-top: 1px solid #dfe4e1;
+  }
+
+  .ficha {
+    top: auto;
+    right: 8px;
+    bottom: 44px;
+    left: 8px;
+    width: auto;
+    max-height: 65%;
   }
 }

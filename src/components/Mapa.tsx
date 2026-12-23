@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Map, NavigationControl, ScaleControl, setWorkerUrl } from 'maplibre-gl'
+import { Map, NavigationControl, Popup, ScaleControl, setWorkerUrl } from 'maplibre-gl'
 import type { LngLatBoundsLike } from 'maplibre-gl'
 import urlWorker from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import 'maplibre-gl/dist/maplibre-gl.css'
@@ -16,9 +16,12 @@ const MAPA_BASE = 'https://tiles.openfreemap.org/styles/positron'
 
 interface Props {
   visiveis: string[]
+  municipio: string
+  regional: string
+  aoSelecionar: (codIbge: string | null) => void
 }
 
-export function Mapa({ visiveis }: Props) {
+export function Mapa({ visiveis, municipio, regional, aoSelecionar }: Props) {
   const divRef = useRef<HTMLDivElement>(null)
   const mapaRef = useRef<Map | null>(null)
   const [pronto, setPronto] = useState(false)
@@ -41,6 +44,7 @@ export function Mapa({ visiveis }: Props) {
     mapa.on('load', () => {
       usarNomesLocais(mapa)
       adicionarCamadas(mapa)
+      adicionarInteracao(mapa, aoSelecionar)
       setPronto(true)
     })
 
@@ -49,7 +53,7 @@ export function Mapa({ visiveis }: Props) {
       mapaRef.current = null
       setPronto(false)
     }
-  }, [])
+  }, [aoSelecionar])
 
   // 2. Liga e desliga camadas sempre que a lista de visíveis muda
   useEffect(() => {
@@ -60,6 +64,15 @@ export function Mapa({ visiveis }: Props) {
       mapa.setLayoutProperty(id, 'visibility', visiveis.includes(id) ? 'visible' : 'none')
     }
   }, [visiveis, pronto])
+
+  // 3. Destaca o município clicado e a regional dele
+  useEffect(() => {
+    const mapa = mapaRef.current
+    if (!mapa || !pronto) return
+
+    mapa.setFilter('destaque-regional', ['==', ['get', 'regional'], regional])
+    mapa.setFilter('destaque-municipio', ['==', ['get', 'cod_ibge'], municipio])
+  }, [municipio, regional, pronto])
 
   return <div ref={divRef} className="mapa" />
 }
@@ -77,6 +90,58 @@ function adicionarCamadas(mapa: Map) {
     })
     mapa.addLayer({ id: camada.id, source: camada.id, ...camada.estilo }, primeiroTexto)
   }
+}
+
+function adicionarInteracao(mapa: Map, aoSelecionar: Props['aoSelecionar']) {
+  // Área transparente dos municípios: é ela que percebe o mouse e o clique
+  mapa.addLayer({
+    id: 'area-municipios',
+    type: 'fill',
+    source: 'municipios',
+    paint: { 'fill-opacity': 0 },
+  })
+
+  // Destaques começam vazios; o filtro muda quando algo é selecionado
+  mapa.addLayer(
+    {
+      id: 'destaque-regional',
+      type: 'fill',
+      source: 'regionais',
+      paint: { 'fill-color': '#0f5c4d', 'fill-opacity': 0.14 },
+      filter: ['==', ['get', 'regional'], ''],
+    },
+    'municipios',
+  )
+  mapa.addLayer({
+    id: 'destaque-municipio',
+    type: 'line',
+    source: 'municipios',
+    paint: { 'line-color': '#c2571a', 'line-width': 2.5 },
+    filter: ['==', ['get', 'cod_ibge'], ''],
+  })
+
+  const etiqueta = new Popup({ closeButton: false, closeOnClick: false, offset: 10 })
+
+  mapa.on('mousemove', 'area-municipios', (evento) => {
+    const atributos = evento.features?.[0]?.properties
+    if (!atributos) return
+    mapa.getCanvas().style.cursor = 'pointer'
+    etiqueta
+      .setLngLat(evento.lngLat)
+      .setText(`${atributos.nome} · Regional ${atributos.regional}`)
+      .addTo(mapa)
+  })
+
+  mapa.on('mouseleave', 'area-municipios', () => {
+    mapa.getCanvas().style.cursor = ''
+    etiqueta.remove()
+  })
+
+  // Clicar fora de Minas Gerais limpa a seleção
+  mapa.on('click', (evento) => {
+    const [feicao] = mapa.queryRenderedFeatures(evento.point, { layers: ['area-municipios'] })
+    aoSelecionar(feicao ? String(feicao.properties.cod_ibge) : null)
+  })
 }
 
 // O mapa de fundo prioriza nomes em inglês ("New Fribourg"); troca pelos locais
