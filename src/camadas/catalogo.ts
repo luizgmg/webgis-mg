@@ -1,17 +1,20 @@
-import type { LayerSpecification } from 'maplibre-gl'
-
-// Aparência de uma camada do MapLibre, sem o que o Mapa.tsx preenche sozinho
-type Estilo = Pick<Extract<LayerSpecification, { type: 'line' }>, 'type' | 'paint'>
+import type { FilterSpecification, LineLayerSpecification } from 'maplibre-gl'
 
 export interface Camada {
   id: string
   titulo: string
   fonte: string
+  nota?: string
   arquivo: string
   visivelAoAbrir: boolean
   cor: string
   espessura: number
-  estilo: Estilo
+  // Aparência no mapa, no formato do MapLibre
+  estilo: Pick<LineLayerSpecification, 'type' | 'paint'>
+  // Quais feições aparecem (opcional)
+  filtro?: FilterSpecification
+  // Texto ao passar o mouse (opcional)
+  etiqueta?: (atributos: Record<string, unknown>) => string
 }
 
 // A ordem da lista é a ordem no painel. No mapa, a primeira fica por cima.
@@ -26,16 +29,48 @@ export const CATALOGO: Camada[] = [
   criarLimite({
     id: 'regionais',
     titulo: 'Regionais do IEF',
-    fonte: 'IEF / IDE-Sisema',  
+    fonte: 'IEF / IDE-Sisema',
     cor: '#0f5c4d',
     espessura: 1.6,
   }),
+  {
+    id: 'hidrografia',
+    titulo: 'Principais rios',
+    fonte: 'Igam / ANA, 2017',
+    nota: 'Aproxime para ver rios menores',
+    arquivo: 'dados/hidrografia.geojson',
+    visivelAoAbrir: true,
+    cor: '#3b7ea1',
+    espessura: 1.8,
+    estilo: {
+      type: 'line',
+      paint: {
+        'line-color': '#3b7ea1',
+        // Quanto maior a área de drenagem (classe 1), mais grossa a linha
+        'line-width': ['match', ['get', 'classe'], 1, 1.8, 2, 1.2, 0.8],
+      },
+    },
+    // Classe 1 sempre; classe 2 a partir do zoom 7; classe 3 a partir do zoom 9
+    filtro: [
+      'step',
+      ['zoom'],
+      ['==', ['get', 'classe'], 1],
+      7,
+      ['<=', ['get', 'classe'], 2],
+      9,
+      true,
+    ],
+    etiqueta: ({ nome, dominio }) =>
+      [nome ?? "Curso d'água sem nome", dominio && `Domínio ${String(dominio).toLowerCase()}`]
+        .filter(Boolean)
+        .join(' · '),
+  },
   criarLimite({
     id: 'municipios',
     titulo: 'Municípios',
     fonte: 'IBGE, 2025',
-    cor: '#7c8a8577',
-    espessura: 0.3,
+    cor: '#7c8a85',
+    espessura: 0.6,
   }),
 ]
 

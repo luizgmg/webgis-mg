@@ -30,23 +30,25 @@ function App() {
         <h1>Inteligência Territorial de Minas Gerais</h1>
       </header>
       <main className="conteudo">
-        <PainelCamadas visiveis={visiveis} aoAlternar={alternar} />
-        <div className="area-mapa">
-          <Mapa
-            visiveis={visiveis}
-            municipio={municipio?.cod_ibge ?? ''}
-            regional={regional?.regional ?? ''}
-            aoSelecionar={setSelecionado}
-          />
-          {municipio && regional && (
+        <aside className="painel">
+          <PainelCamadas visiveis={visiveis} aoAlternar={alternar} />
+          {municipio && regional ? (
             <Ficha
               municipio={municipio}
               regional={regional}
               vizinhos={municipios.filter((m) => m.regional === regional.regional)}
               aoSelecionar={setSelecionado}
             />
+          ) : (
+            <p className="dica">Clique em um município para ver os detalhes.</p>
           )}
-        </div>
+        </aside>
+        <Mapa
+          visiveis={visiveis}
+          municipio={municipio?.cod_ibge ?? ''}
+          regional={regional?.regional ?? ''}
+          aoSelecionar={setSelecionado}
+        />
       </main>
     </div>
   )

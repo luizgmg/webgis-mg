@@ -40,16 +40,10 @@ body {
   display: flex;
 }
 
-.area-mapa {
-  position: relative;
+.mapa {
   flex: 1;
   min-width: 0;
   min-height: 0;
-}
-
-.mapa {
-  width: 100%;
-  height: 100%;
 }
 
 /* A etiqueta segue o mouse e não pode atrapalhar o clique */
@@ -57,23 +51,23 @@ body {
   pointer-events: none;
 }
 
-.maplibregl-popup-content {
-  padding: 6px 10px;
-}
-
 .ficha {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  width: 300px;
-  max-height: calc(100% - 72px);
+  flex: 1;
+  min-height: 320px;
   display: flex;
   flex-direction: column;
-  padding: 16px;
-  background: #ffffff;
-  border: 1px solid #dfe4e1;
-  border-radius: 6px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #dfe4e1;
   font-size: 14px;
+}
+
+.dica {
+  margin: 16px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid #dfe4e1;
+  font-size: 14px;
+  color: #5b6863;
 }
 
 .ficha header {
@@ -158,25 +152,27 @@ body {
 }
 
 .painel {
-  width: 280px;
+  display: flex;
+  flex-direction: column;
+  width: 300px;
   padding: 20px;
   overflow-y: auto;
   border-right: 1px solid #dfe4e1;
 }
 
-.painel h2 {
+.camadas h2 {
   margin: 0 0 12px;
   font-size: 14px;
   font-weight: 600;
 }
 
-.painel ul {
+.camadas ul {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.painel label {
+.camadas label {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -185,14 +181,14 @@ body {
   cursor: pointer;
 }
 
-.painel input {
+.camadas input {
   width: 16px;
   height: 16px;
   margin: 0;
   accent-color: var(--cor-destaque);
 }
 
-.painel small {
+.camadas small {
   display: block;
   margin-top: 2px;
   font-size: 12px;
@@ -212,17 +208,23 @@ body {
 
   .painel {
     width: 100%;
-    max-height: 40%;
+    max-height: 45%;
     border-right: 0;
     border-top: 1px solid #dfe4e1;
   }
 
+  /* A ficha sobe para o topo do painel, para aparecer logo após o toque */
   .ficha {
-    top: auto;
-    right: 8px;
-    bottom: 44px;
-    left: 8px;
-    width: auto;
-    max-height: 65%;
+    order: -1;
+    flex: none;
+    min-height: 0;
+    margin: 0 0 16px;
+    padding: 0 0 16px;
+    border-top: 0;
+    border-bottom: 1px solid #dfe4e1;
+  }
+
+  .ficha ul {
+    max-height: 200px;
   }
 }

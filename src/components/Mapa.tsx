@@ -60,8 +60,10 @@ export function Mapa({ visiveis, municipio, regional, aoSelecionar }: Props) {
     const mapa = mapaRef.current
     if (!mapa || !pronto) return
 
-    for (const { id } of CATALOGO) {
-      mapa.setLayoutProperty(id, 'visibility', visiveis.includes(id) ? 'visible' : 'none')
+    for (const { id, etiqueta } of CATALOGO) {
+      const visibilidade = visiveis.includes(id) ? 'visible' : 'none'
+      mapa.setLayoutProperty(id, 'visibility', visibilidade)
+      if (etiqueta) mapa.setLayoutProperty(`${id}-alvo`, 'visibility', visibilidade)
     }
   }, [visiveis, pronto])
 
@@ -88,7 +90,15 @@ function adicionarCamadas(mapa: Map) {
       data: import.meta.env.BASE_URL + camada.arquivo,
       attribution: camada.fonte,
     })
-    mapa.addLayer({ id: camada.id, source: camada.id, ...camada.estilo }, primeiroTexto)
+    mapa.addLayer(
+      {
+        id: camada.id,
+        source: camada.id,
+        ...camada.estilo,
+        ...(camada.filtro && { filter: camada.filtro }),
+      },
+      primeiroTexto,
+    )
   }
 }
 
@@ -120,22 +130,38 @@ function adicionarInteracao(mapa: Map, aoSelecionar: Props['aoSelecionar']) {
     filter: ['==', ['get', 'cod_ibge'], ''],
   })
 
-  const etiqueta = new Popup({ closeButton: false, closeOnClick: false, offset: 10 })
+  // Linhas finas são difíceis de acertar com o mouse: cada camada com etiqueta
+  // ganha um alvo transparente mais largo por cima
+  const comEtiqueta = CATALOGO.filter((c) => c.etiqueta)
+  for (const camada of comEtiqueta) {
+    mapa.addLayer({
+      id: `${camada.id}-alvo`,
+      type: 'line',
+      source: camada.id,
+      paint: { 'line-width': 10, 'line-opacity': 0 },
+      ...(camada.filtro && { filter: camada.filtro }),
+    })
+  }
 
-  mapa.on('mousemove', 'area-municipios', (evento) => {
-    const atributos = evento.features?.[0]?.properties
-    if (!atributos) return
-    mapa.getCanvas().style.cursor = 'pointer'
-    etiqueta
-      .setLngLat(evento.lngLat)
-      .setText(`${atributos.nome} · Regional ${atributos.regional}`)
-      .addTo(mapa)
+  const popup = new Popup({ closeButton: false, closeOnClick: false, offset: 10 })
+  const alvos = [...comEtiqueta.map((c) => `${c.id}-alvo`), 'area-municipios']
+
+  mapa.on('mousemove', (evento) => {
+    // A primeira feição da lista é a que está por cima
+    const [feicao] = mapa.queryRenderedFeatures(evento.point, { layers: alvos })
+    mapa.getCanvas().style.cursor = feicao ? 'pointer' : ''
+    if (!feicao) {
+      popup.remove()
+      return
+    }
+    const { properties } = feicao
+    const camada = comEtiqueta.find((c) => `${c.id}-alvo` === feicao.layer.id)
+    const texto =
+      camada?.etiqueta?.(properties) ?? `${properties.nome} · Regional ${properties.regional}`
+    popup.setLngLat(evento.lngLat).setText(texto).addTo(mapa)
   })
 
-  mapa.on('mouseleave', 'area-municipios', () => {
-    mapa.getCanvas().style.cursor = ''
-    etiqueta.remove()
-  })
+  mapa.on('mouseout', () => popup.remove())
 
   // Clicar fora de Minas Gerais limpa a seleção
   mapa.on('click', (evento) => {

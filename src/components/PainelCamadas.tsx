@@ -7,7 +7,7 @@ interface Props {
 
 export function PainelCamadas({ visiveis, aoAlternar }: Props) {
   return (
-    <aside className="painel">
+    <section className="camadas">
       <h2>Camadas</h2>
       <ul>
         {CATALOGO.map((camada) => (
@@ -25,11 +25,12 @@ export function PainelCamadas({ visiveis, aoAlternar }: Props) {
               <span>
                 {camada.titulo}
                 <small>{camada.fonte}</small>
+                {camada.nota && <small>{camada.nota}</small>}
               </span>
             </label>
           </li>
         ))}
       </ul>
-    </aside>
+    </section>
   )
 }
