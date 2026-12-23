@@ -33,17 +33,19 @@ export const CATALOGO: Camada[] = [
       paint: {
         'line-color': '#3b7ea1',
         // Quanto maior a área de drenagem (classe 1), mais grossa a linha
-        'line-width': ['match', ['get', 'classe'], 1, 1.8, 2, 1.2, 0.8],
+        'line-width': ['match', ['get', 'classe'], 1, 1.8, 2, 1.2, 3, 0.8, 0.6],
       },
     },
-    // Classe 1 sempre; classe 2 a partir do zoom 7; classe 3 a partir do zoom 9
+    // Classe 1 sempre; classe 2 no zoom 7; classe 3 no zoom 8; classe 4 no zoom 10
     filtro: [
       'step',
       ['zoom'],
       ['==', ['get', 'classe'], 1],
       7,
       ['<=', ['get', 'classe'], 2],
-      9,
+      8,
+      ['<=', ['get', 'classe'], 3],
+      10,
       true,
     ],
     etiqueta: ({ nome, dominio }) =>

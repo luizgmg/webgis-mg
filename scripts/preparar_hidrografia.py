@@ -14,13 +14,14 @@ ENTRADA = Path(r'C:\Users\User\projetos\webgis-mg-dados\hidrografia')
 SAIDA = Path(r'C:\Users\User\projetos\webgis-mg\public\dados')
 BACIAS_ESPERADAS = 17
 # Classe do rio pela área de drenagem a montante, em km²
-CLASSES = [(1, 5000), (2, 1000), (3, 200)]
+CLASSES = [(1, 5000), (2, 1000), (3, 200), (4, 50)]
 TOLERANCIA = 0.002      # em graus (cerca de 200 m)
 CASAS_DECIMAIS = 4      # cerca de 11 m
 MARGEM = 0.02           # em graus (cerca de 2 km), para não perder rios de divisa
 # ----------------------------------------------
 
-CAMPOS = ['cotrecho', 'cocursodag', 'noriocomp', 'nuareamont', 'nustrahler', 'dedominial']
+CAMPOS = ['cotrecho', 'nutrjus', 'cobacia', 'cocursodag', 'noriocomp',
+          'nuareamont', 'nustrahler', 'dedominial']
 SRC = QgsCoordinateReferenceSystem('EPSG:4674')
 AREA_MINIMA = min(area for _, area in CLASSES)
 contexto = QgsProject.instance().transformContext()
@@ -29,6 +30,11 @@ contexto = QgsProject.instance().transformContext()
 def texto(valor):
     """Campo vazio do QGIS (NULL) vira texto vazio."""
     return str(valor).strip() if valor not in (None, '') and str(valor) != 'NULL' else ''
+
+
+def numero(valor):
+    """Campo numérico vazio (NULL) vira zero."""
+    return float(texto(valor) or 0)
 
 
 def classe_de(area):
@@ -49,6 +55,7 @@ if not arquivos:
 
 trechos = []
 vistos, bacias = set(), 0
+total_continuidade = total_repetidos = 0
 print('Bacias lidas')
 for arquivo in arquivos:
     prefixo = '/vsizip/' if arquivo.suffix.lower() == '.zip' else ''
@@ -69,14 +76,40 @@ for arquivo in arquivos:
         src = SRC
     transf = QgsCoordinateTransform(src, SRC, contexto)
 
-    pedido = QgsFeatureRequest().setFilterExpression(f'"nuareamont" >= {AREA_MINIMA}')
+    # Passo 1: só atributos. Área de drenagem e trecho seguinte de cada trecho
+    pedido = QgsFeatureRequest().setFlags(QgsFeatureRequest.NoGeometry)
+    pedido.setSubsetOfAttributes(['cotrecho', 'nutrjus', 'nuareamont'], camada.fields())
+    area, jusante = {}, {}
+    for f in camada.getFeatures(pedido):
+        t = int(numero(f['cotrecho']))
+        area[t] = numero(f['nuareamont'])
+        jusante[t] = int(numero(f['nutrjus']))
+
+    # Um rio não encolhe rio abaixo: se um trecho entra, todos os seguintes entram.
+    # Isso cobre falhas da base, como área vazia dentro de represas.
+    mantem = {t: a for t, a in area.items() if a >= AREA_MINIMA}
+    continuidade = 0
+    for t in sorted(mantem, key=mantem.get, reverse=True):
+        acumulada, seguinte = mantem[t], jusante[t]
+        while seguinte in area and seguinte not in mantem:
+            mantem[seguinte] = acumulada
+            continuidade += 1
+            seguinte = jusante[seguinte]
+
+    # Passo 2: geometria apenas dos trechos escolhidos
+    pedido = QgsFeatureRequest()
     pedido.setSubsetOfAttributes(CAMPOS, camada.fields())
     mantidos = repetidos = 0
     for f in camada.getFeatures(pedido):
-        if f['cotrecho'] in vistos:
+        t = int(numero(f['cotrecho']))
+        if t not in mantem:
+            continue
+        # cobacia é o código nacional do trecho; cotrecho pode se repetir entre bacias
+        codigo = texto(f['cobacia']) or f'{arquivo.stem}-{t}'
+        if codigo in vistos:
             repetidos += 1
             continue
-        vistos.add(f['cotrecho'])
+        vistos.add(codigo)
         g = QgsGeometry(f.geometry())
         if g.isEmpty():
             continue
@@ -85,7 +118,7 @@ for arquivo in arquivos:
             continue
         trechos.append({
             'g': g, 'curso': texto(f['cocursodag']), 'nome': texto(f['noriocomp']),
-            'area': f['nuareamont'], 'strahler': f['nustrahler'],
+            'area': mantem[t], 'strahler': numero(f['nustrahler']),
             'dominio': texto(f['dedominial']),
         })
         mantidos += 1
@@ -93,7 +126,10 @@ for arquivo in arquivos:
         print(f'  {arquivo.name}: repetido, ignorado')
         continue
     bacias += 1
-    print(f'  {arquivo.name}: {camada.featureCount()} trechos, {mantidos} mantidos')
+    total_continuidade += continuidade
+    total_repetidos += repetidos
+    print(f'  {arquivo.name}: {len(area)} trechos, {mantidos} mantidos, '
+          f'{continuidade} recuperados, {repetidos} repetidos')
 
 if not trechos:
     raise RuntimeError('Nenhum trecho mantido. Me envie esta mensagem e a lista acima.')
@@ -145,6 +181,8 @@ destino.write_text(json.dumps(dados, ensure_ascii=False, separators=(',', ':')),
 # 5. Relatório de conferência
 print(f'\n{destino.name}: {len(itens)} feições, {destino.stat().st_size / 1024:.0f} KB')
 print(f'Bacias: {bacias} de {BACIAS_ESPERADAS}' + ('' if bacias == BACIAS_ESPERADAS else '  <-- CONFERIR'))
+print(f'Trechos recuperados para manter a continuidade: {total_continuidade}')
+print(f'Trechos repetidos entre bacias: {total_repetidos}')
 print('Extensão por classe')
 for c, minimo in CLASSES:
     print(f'  Classe {c} (a partir de {minimo} km² de drenagem): {km_classe[c]:.0f} km')
