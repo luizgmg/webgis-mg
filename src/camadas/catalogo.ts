@@ -19,20 +19,6 @@ export interface Camada {
 
 // A ordem da lista é a ordem no painel. No mapa, a primeira fica por cima.
 export const CATALOGO: Camada[] = [
-  criarLimite({
-    id: 'estado',
-    titulo: 'Estado de Minas Gerais',
-    fonte: 'IBGE, 2025',
-    cor: '#1b2421',
-    espessura: 2.5,
-  }),
-  criarLimite({
-    id: 'regionais',
-    titulo: 'Regionais do IEF',
-    fonte: 'IEF / IDE-Sisema',
-    cor: '#0f5c4d',
-    espessura: 1.6,
-  }),
   {
     id: 'hidrografia',
     titulo: 'Principais rios',
@@ -65,6 +51,20 @@ export const CATALOGO: Camada[] = [
         .filter(Boolean)
         .join(' · '),
   },
+  criarLimite({
+    id: 'estado',
+    titulo: 'Estado de Minas Gerais',
+    fonte: 'IBGE, 2025',
+    cor: '#1b2421',
+    espessura: 2.5,
+  }),
+  criarLimite({
+    id: 'regionais',
+    titulo: 'Regionais do IEF',
+    fonte: 'IEF / IDE-Sisema',
+    cor: '#0f5c4d',
+    espessura: 1.6,
+  }),
   criarLimite({
     id: 'municipios',
     titulo: 'Municípios',
