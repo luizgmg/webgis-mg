@@ -56,5 +56,5 @@ npm run dev
 
 ## Autor
 
-Luiz Guilherme Mendonça Gomes, Engenheiro Florestal e analista de geoprocessamento.
+Luiz Gomes, Engenheiro Florestal e analista de geoprocessamento.
 [LinkedIn](https://www.linkedin.com/in/luizgmg) | [GitHub](https://github.com/luizgmg)
