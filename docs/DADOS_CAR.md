@@ -51,7 +51,7 @@ O arquivo não traz nome, CPF nem CNPJ de proprietário.
 |---|---|---|
 | Código repetido | 12 códigos, cada um com 2 registros | Fica o mais recente. Em 11 os dois são iguais; em `MG-3137106-A180…` mudam área e condição |
 | Geometria inválida | 45 (autointerseção) | Corrigida com `make_valid` |
-| Lascas finas demais para o tile | Ver o relatório do script | Engrossadas em 1,5 m só no desenho; a área não muda |
+| Lascas finas demais para o tile | 130 | Engrossadas em 1,5 m só no desenho; a área não muda |
 | Município do campo diferente do município do código | 2.515 imóveis (0,2%) | Vale o código IBGE do número do CAR |
 | Imóvel fora do retângulo de MG | 1 | Mantido como está na origem |
 | Módulo fiscal zerado | 1.317 | Porte "sem classificação" |
