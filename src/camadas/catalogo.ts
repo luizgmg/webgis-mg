@@ -1,12 +1,24 @@
 import type { FilterSpecification, LineLayerSpecification } from 'maplibre-gl'
+import { DATA_BASE, FONTE_CAR } from '../dados/car'
 
-export interface Camada {
+interface Item {
   id: string
   titulo: string
   fonte: string
   nota?: string
-  arquivo: string
   visivelAoAbrir: boolean
+}
+
+// Imóveis do CAR: total por município de longe, polígonos (PMTiles) de perto.
+// O desenho fica em src/camadas/imoveis.ts, porque depende dos filtros.
+export interface CamadaImoveis extends Item {
+  tipo: 'imoveis'
+}
+
+// Camadas de linha, lidas de um GeoJSON
+export interface CamadaLinha extends Item {
+  tipo: 'linha'
+  arquivo: string
   cor: string
   espessura: number
   // Aparência no mapa, no formato do MapLibre
@@ -17,10 +29,13 @@ export interface Camada {
   etiqueta?: (atributos: Record<string, unknown>) => string
 }
 
+export type Camada = CamadaLinha | CamadaImoveis
+
 // A ordem da lista é a ordem no painel. No mapa, a primeira fica por cima.
 export const CATALOGO: Camada[] = [
   {
     id: 'hidrografia',
+    tipo: 'linha',
     titulo: 'Principais rios',
     fonte: 'Igam / ANA, 2017',
     nota: 'Aproxime para ver rios menores',
@@ -74,13 +89,22 @@ export const CATALOGO: Camada[] = [
     cor: '#7c8a85',
     espessura: 0.6,
   }),
+  {
+    id: 'imoveis',
+    tipo: 'imoveis',
+    titulo: 'Imóveis rurais (CAR)',
+    fonte: `${FONTE_CAR}, ${DATA_BASE}`,
+    nota: 'De longe, total por município; aproxime para ver os imóveis',
+    visivelAoAbrir: true,
+  },
 ]
 
 function criarLimite(
-  dados: Pick<Camada, 'id' | 'titulo' | 'fonte' | 'cor' | 'espessura'>,
-): Camada {
+  dados: Pick<CamadaLinha, 'id' | 'titulo' | 'fonte' | 'cor' | 'espessura'>,
+): CamadaLinha {
   return {
     ...dados,
+    tipo: 'linha',
     arquivo: `dados/${dados.id}.geojson`,
     visivelAoAbrir: true,
     estilo: {

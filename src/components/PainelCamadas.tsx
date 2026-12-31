@@ -1,4 +1,5 @@
 import { CATALOGO } from '../camadas/catalogo'
+import { CORES_TOTAIS } from '../camadas/cores'
 
 interface Props {
   visiveis: string[]
@@ -20,7 +21,11 @@ export function PainelCamadas({ visiveis, aoAlternar }: Props) {
               />
               <span
                 className="amostra"
-                style={{ borderTop: `${Math.max(camada.espessura, 1)}px solid ${camada.cor}` }}
+                style={
+                  camada.tipo === 'linha'
+                    ? { borderTop: `${Math.max(camada.espessura, 1)}px solid ${camada.cor}` }
+                    : { height: 14, background: CORES_TOTAIS[2] }
+                }
               />
               <span>
                 {camada.titulo}
