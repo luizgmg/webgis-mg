@@ -1,0 +1,2 @@
+# Tiles são binários: o Git não deve mexer nos bytes
+*.pmtiles binary
