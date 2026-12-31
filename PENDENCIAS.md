@@ -61,3 +61,11 @@ Atualizado em 30/12/2026. Tipos: bloqueio, decisão minha, melhoria, defeito con
 - **Já tentado:** nada; o download do SICAR pede captcha, que não deve ser contornado.
 - **Próximo passo:** baixar o arquivo à mão, rodar os dois scripts e trocar `DATA_BASE` em `scripts/preparar_car.py` e `src/dados/car.ts`.
 - **Resolvido quando:** a nova data aparecer no cabeçalho do site e os testes passarem.
+
+### Testar em Firefox e Safari
+- **Entrega:** 6
+- **Tipo:** melhoria
+- **Impacto:** o site foi verificado só no Chrome, com tela de computador e de celular simulada. O GitHub Pages comprime o `.pmtiles` se o navegador aceitar gzip, e isso trocaria os bytes do pedido parcial. O Chrome pede sem compressão e funciona; os outros devem fazer o mesmo, mas não foi testado.
+- **Já tentado:** requisição parcial sem compressão no site publicado: resposta 206 com os bytes corretos.
+- **Próximo passo:** abrir o site no Firefox e em um iPhone, buscar um imóvel e conferir se o polígono aparece.
+- **Resolvido quando:** os polígonos aparecerem nos dois.
